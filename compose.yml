@@ -1,0 +1,79 @@
+services:
+
+  mysql:
+    container_name: mysql
+    image: "mysql:8.4"
+    environment:
+      MYSQL_ROOT_PASSWORD: $MYSQL_ROOT_PASSWORD
+      MYSQL_DATABASE: $MYSQL_DATABASE
+      MYSQL_USER: $MYSQL_USER
+      MYSQL_PASSWORD: $MYSQL_PASSWORD
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - magento-net
+    ports:
+      - "$MYSQL_PORT:3306"
+    command:
+      - --log-bin-trust-function-creators=1
+
+  opensearch:
+    container_name: opensearch-node
+    image: "opensearchproject/opensearch:2.11.1"
+    ports:
+      - "$OPENSEARCH_PORT:9200"
+      - "$OPEN_PORT:9600"
+    environment:
+      discovery.type: $DISCOVERY_TYPE
+      plugins.security.disabled: $PLUGINS_SECURITY_DISABLED
+      OPENSEARCH_JAVA_OPTS: $OPENSEARCH_JAVA_OPTS
+    networks:
+      - magento-net
+    ulimits:
+      memlock:
+        hard: -1
+        soft: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+
+  valkey:
+    container_name: valkey
+    image: "valkey/valkey:9"
+    ports:
+      - "$VAL_PORT:6379"
+    networks:
+      - magento-net
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  php:
+    build:
+      context: .
+      dockerfile: "./magento/php/Dockerfile"
+    container_name: php
+    volumes:
+      - ./magento/src:/var/www/html
+    networks:
+      - magento-net
+
+  nginx:
+    container_name: nginx
+    image: "nginx:1.27"
+    ports:
+      - "$NGINX_PORT:80"
+    networks:
+      - magento-net
+    volumes:
+      - ./magento/src:/var/www/html
+      - ./magento/nginx/default.conf:/etc/nginx/conf.d/default.conf
+
+volumes:
+  mysql-data:
+
+networks:
+  magento-net:
