@@ -5,6 +5,10 @@ sudo apt update && sudo apt upgrade -y
 sudo apt install docker.io
 sudo apt install docker-compose-v2
 
+sudo usermod -aG docker $USER
+
+newgrp docker
+
 source .env
 
 echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
